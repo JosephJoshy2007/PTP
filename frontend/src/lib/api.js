@@ -22,5 +22,6 @@ export const savePanel = (payload) => request('/api/admin/panels', { method: 'PO
 export const saveCompanies = (payload) => request('/api/admin/companies', { method: 'POST', body: JSON.stringify(payload) });
 export const saveTimers = (payload) => request('/api/admin/timer', { method: 'POST', body: JSON.stringify(payload) });
 export const startGame = () => request('/api/admin/start', { method: 'POST' });
+export const clearGame = () => request('/api/admin/clear', { method: 'POST' });
 export const submitScore = (payload) => request('/api/judge/score', { method: 'POST', body: JSON.stringify(payload) });
 export const fetchLeaderboard = () => request('/api/leaderboard');

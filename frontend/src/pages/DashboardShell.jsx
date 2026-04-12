@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
-import { savePanel, saveCompanies, saveTimers, startGame, submitScore, fetchLeaderboard } from '../lib/api.js';
+import { clearGame, savePanel, saveCompanies, saveTimers, startGame, submitScore, fetchLeaderboard } from '../lib/api.js';
 
 function formatTimer(seconds) {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -21,9 +21,25 @@ function DashboardShell({ view, onNavigate }) {
   const [panelForm, setPanelForm] = useState({ judgeUsername: '', panelName: '' });
   const [companyText, setCompanyText] = useState('PulsePay\nEcoNest\nMuseCraft');
   const [timers, setTimers] = useState({ brainstormingTime: 3, pitchTime: 3 });
-  const [scoreDraft, setScoreDraft] = useState({ creativity: 7, viability: 7, presentation: 7, notes: '' });
+  const [scoreDrafts, setScoreDrafts] = useState({});
   const [leaderboard, setLeaderboard] = useState([]);
   const [message, setMessage] = useState('');
+
+  const getDraft = (teamId) => scoreDrafts[teamId] || { creativity: 7, viability: 7, presentation: 7, notes: '' };
+  const setDraftField = (teamId, field, value) => {
+    setScoreDrafts((prev) => ({
+      ...prev,
+      [teamId]: {
+        ...getDraft(teamId),
+        [field]: value
+      }
+    }));
+  };
+
+  const scoredTeamIds = useMemo(() => {
+    if (!state?.scores || !user?.username) return new Set();
+    return new Set(state.scores.filter((score) => score.judgeUsername === user.username).map((score) => score.teamId.toString()));
+  }, [state?.scores, user?.username]);
 
   const filteredTeams = useMemo(() => state?.teams || [], [state]);
   const userTeam = useMemo(() => filteredTeams.find((team) => team.teamName === user?.username), [filteredTeams, user]);
@@ -84,15 +100,30 @@ function DashboardShell({ view, onNavigate }) {
 
   const handleScoreSubmit = async (teamId) => {
     try {
+      const draft = getDraft(teamId);
       await submitScore({
         judgeUsername: user.username,
         teamId,
-        creativity: Number(scoreDraft.creativity),
-        viability: Number(scoreDraft.viability),
-        presentation: Number(scoreDraft.presentation),
-        notes: scoreDraft.notes
+        creativity: Number(draft.creativity),
+        viability: Number(draft.viability),
+        presentation: Number(draft.presentation),
+        notes: draft.notes
+      });
+      setScoreDrafts((prev) => {
+        const next = { ...prev };
+        delete next[teamId];
+        return next;
       });
       setMessage('Score submitted successfully');
+    } catch (err) {
+      setMessage(err.message);
+    }
+  };
+
+  const handleClearGame = async () => {
+    try {
+      await clearGame();
+      setMessage('Game cleared. Admin remains logged in.');
     } catch (err) {
       setMessage(err.message);
     }
@@ -128,11 +159,12 @@ function DashboardShell({ view, onNavigate }) {
           setTimers={setTimers}
           handleTimerSubmit={handleTimerSubmit}
           handleStartGame={handleStartGame}
+          handleClearGame={handleClearGame}
         />
       );
     }
     if (user.role === 'judge') {
-      return <JudgeView user={user} teams={activeJudgingTeams} scoreDraft={scoreDraft} setScoreDraft={setScoreDraft} onSubmit={handleScoreSubmit} />;
+      return <JudgeView user={user} teams={activeJudgingTeams} onSubmit={handleScoreSubmit} getDraft={getDraft} setDraftField={setDraftField} scoredTeamIds={scoredTeamIds} />;
     }
     return <ParticipantView userTeam={userTeam} timer={timer} assignedPanel={assignedPanel} />;
   };
@@ -185,7 +217,7 @@ function DashboardShell({ view, onNavigate }) {
   );
 }
 
-function AdminView({ state, panelForm, setPanelForm, handlePanelSubmit, companyText, setCompanyText, handleCompaniesSubmit, timers, setTimers, handleTimerSubmit, handleStartGame }) {
+function AdminView({ state, panelForm, setPanelForm, handlePanelSubmit, companyText, setCompanyText, handleCompaniesSubmit, timers, setTimers, handleTimerSubmit, handleStartGame, handleClearGame }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-6 xl:grid-cols-2">
@@ -230,7 +262,10 @@ function AdminView({ state, panelForm, setPanelForm, handlePanelSubmit, companyT
             <h3 className="text-xl font-semibold text-white">Company pool</h3>
             <p className="mt-1 text-sm text-slate-400">Enter one company per line.</p>
           </div>
-          <button onClick={handleStartGame} className="rounded-3xl bg-gradient-to-r from-violet-500 to-cyan-500 px-5 py-3 text-white shadow-lg shadow-cyan-500/20">Start Game</button>
+          <div className="flex flex-wrap gap-3">
+            <button onClick={handleStartGame} className="rounded-3xl bg-gradient-to-r from-violet-500 to-cyan-500 px-5 py-3 text-white shadow-lg shadow-cyan-500/20">Start Game</button>
+            <button onClick={handleClearGame} className="rounded-3xl bg-slate-700 px-5 py-3 text-white shadow-lg shadow-slate-900/20">Clear Game</button>
+          </div>
         </div>
         <form onSubmit={handleCompaniesSubmit} className="mt-6">
           <textarea value={companyText} onChange={(e) => setCompanyText(e.target.value)} rows={6} className="w-full rounded-3xl border border-slate-700 bg-slate-950/80 p-4 text-white outline-none" />
@@ -268,7 +303,7 @@ function StatusTile({ title, value }) {
   );
 }
 
-function JudgeView({ user, teams, scoreDraft, setScoreDraft, onSubmit }) {
+function JudgeView({ user, teams, onSubmit, getDraft, setDraftField, scoredTeamIds }) {
   return (
     <div className="space-y-6">
       <div className="glass-card rounded-[32px] p-6 shadow-glow">
@@ -279,38 +314,51 @@ function JudgeView({ user, teams, scoreDraft, setScoreDraft, onSubmit }) {
         <div className="glass-card rounded-[32px] p-6 text-slate-300">No teams assigned yet. Check back when rounds move into judging.</div>
       ) : (
         <div className="grid gap-6">
-          {teams.map((team) => (
-            <div key={team._id} className="glass-card rounded-[32px] p-6 shadow-glow">
-              <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-start">
-                <div>
-                  <p className="text-sm uppercase tracking-[0.25em] text-cyan-300/80">Team</p>
-                  <h4 className="text-2xl font-semibold text-white">{team.teamName}</h4>
-                  <p className="text-sm text-slate-400">Panel: {team.panelAssigned?.panelName || team.panelAssigned}</p>
+          {teams.map((team) => {
+            const hasScored = scoredTeamIds.has(team._id?.toString());
+            const draft = getDraft(team._id?.toString());
+            return (
+              <div key={team._id} className="glass-card rounded-[32px] p-6 shadow-glow">
+                <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-start">
+                  <div>
+                    <p className="text-sm uppercase tracking-[0.25em] text-cyan-300/80">Team</p>
+                    <h4 className="text-2xl font-semibold text-white">{team.teamName}</h4>
+                    <p className="text-sm text-slate-400">Panel: {team.panelAssigned?.panelName || team.panelAssigned}</p>
+                  </div>
+                  <span className="rounded-full bg-slate-950/80 px-3 py-2 text-sm text-slate-300">Status: {team.status}</span>
                 </div>
-                <span className="rounded-full bg-slate-950/80 px-3 py-2 text-sm text-slate-300">Status: {team.status}</span>
+                {hasScored ? (
+                  <div className="mt-6 rounded-3xl bg-slate-900/80 p-5 text-slate-200">
+                    <p className="text-sm text-cyan-300">Score submitted</p>
+                    <p className="mt-3 text-sm text-slate-300">This team has already been evaluated by you.</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-5 grid gap-4 md:grid-cols-3">
+                      {['creativity', 'viability', 'presentation'].map((field) => (
+                        <label key={field} className="space-y-2 text-sm text-slate-300">
+                          {field.charAt(0).toUpperCase() + field.slice(1)}
+                          <input
+                            type="number"
+                            min="1"
+                            max="10"
+                            value={draft[field]}
+                            onChange={(e) => setDraftField(team._id?.toString(), field, e.target.value)}
+                            className="w-full rounded-3xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-white outline-none"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <label className="mt-4 block text-sm text-slate-300">
+                      Notes
+                      <textarea value={draft.notes} onChange={(e) => setDraftField(team._id?.toString(), 'notes', e.target.value)} rows={3} className="mt-2 w-full rounded-3xl border border-slate-700 bg-slate-950/80 p-4 text-white outline-none" />
+                    </label>
+                    <button onClick={() => onSubmit(team._id)} className="mt-4 rounded-3xl bg-cyan-500 px-5 py-3 text-white shadow-lg shadow-cyan-500/20">Submit score</button>
+                  </>
+                )}
               </div>
-              <div className="mt-5 grid gap-4 md:grid-cols-3">
-                {['creativity', 'viability', 'presentation'].map((field) => (
-                  <label key={field} className="space-y-2 text-sm text-slate-300">
-                    {field.charAt(0).toUpperCase() + field.slice(1)}
-                    <input
-                      type="number"
-                      min="1"
-                      max="10"
-                      value={scoreDraft[field]}
-                      onChange={(e) => setScoreDraft({ ...scoreDraft, [field]: e.target.value })}
-                      className="w-full rounded-3xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-white outline-none"
-                    />
-                  </label>
-                ))}
-              </div>
-              <label className="mt-4 block text-sm text-slate-300">
-                Notes
-                <textarea value={scoreDraft.notes} onChange={(e) => setScoreDraft({ ...scoreDraft, notes: e.target.value })} rows={3} className="mt-2 w-full rounded-3xl border border-slate-700 bg-slate-950/80 p-4 text-white outline-none" />
-              </label>
-              <button onClick={() => onSubmit(team._id)} className="mt-4 rounded-3xl bg-cyan-500 px-5 py-3 text-white shadow-lg shadow-cyan-500/20">Submit score</button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

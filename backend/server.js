@@ -67,11 +67,13 @@ async function getClientState() {
   const state = await createDefaultState();
   const panels = await Panel.find().lean();
   const teams = await Team.find().populate('panelAssigned').lean();
+  const scores = await Score.find().lean();
   const leaderboard = await computeLeaderboard();
   return {
     appState: state,
     panels,
     teams,
+    scores,
     leaderboard
   };
 }
@@ -228,6 +230,18 @@ app.post('/api/admin/timer', async (req, res) => {
   await state.save();
   await broadcastState();
   res.json(state);
+});
+
+app.post('/api/admin/clear', async (req, res) => {
+  await User.deleteMany({ username: { $ne: 'admin' } });
+  await Panel.deleteMany({});
+  await Company.deleteMany({});
+  await Team.deleteMany({});
+  await Score.deleteMany({});
+  await AppState.deleteMany({});
+  await AppState.create({ key: 'global', brainstormingTime: 3, pitchTime: 3, phase: 'idle', timerEnd: null, currentBatch: [], roundNumber: 0 });
+  await broadcastState();
+  res.json({ success: true });
 });
 
 app.post('/api/admin/start', async (req, res) => {

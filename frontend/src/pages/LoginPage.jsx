@@ -26,15 +26,14 @@ function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <label className="block space-y-2 text-sm text-slate-300">
-            Username
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-3xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
-              placeholder="admin, judge1, team-alpha"
-            />
-          </label>
+          <label htmlFor="username" className="sr-only">Username</label>
+          <input
+            id="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="w-full rounded-3xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+            placeholder="Username"
+          />
           {(error || message) && <p className="text-sm text-rose-300">{message || error}</p>}
           <button
             type="submit"
