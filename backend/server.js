@@ -107,15 +107,30 @@ async function advanceGamePhase(state) {
     state.timerEnd = new Date(Date.now() + state.pitchTime * 60000);
   } else if (state.phase === 'judging') {
     await Team.updateMany({ status: 'judging' }, { status: 'completed' });
+    const brainstormingTeams = await Team.find({ _id: { $in: activeBatchIds }, status: 'brainstorming' });
+    for (let i = 0; i < brainstormingTeams.length; i++) {
+      const team = brainstormingTeams[i];
+      team.status = 'judging';
+      team.panelAssigned = panels[i % panelCount]?._id || null;
+      await team.save();
+    }
+
     const waitingTeams = await Team.find({ status: 'waiting' }).limit(panelCount);
     if (waitingTeams.length > 0) {
       await Team.updateMany({ _id: { $in: waitingTeams.map((t) => t._id) } }, { status: 'brainstorming', companyVisible: true });
       state.currentBatch = waitingTeams.map((t) => t._id);
+    } else {
+      state.currentBatch = [];
+    }
+
+    if (brainstormingTeams.length > 0) {
+      state.phase = 'judging';
+      state.timerEnd = new Date(Date.now() + state.pitchTime * 60000);
+    } else if (waitingTeams.length > 0) {
       state.phase = 'brainstorming';
       state.timerEnd = new Date(Date.now() + state.brainstormingTime * 60000);
     } else {
       state.phase = 'completed';
-      state.currentBatch = [];
       state.timerEnd = null;
     }
   }
