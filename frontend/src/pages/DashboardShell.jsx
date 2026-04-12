@@ -49,12 +49,16 @@ function DashboardShell({ view, onNavigate }) {
   }, [userTeam]);
 
   const activeJudgingTeams = useMemo(() => {
-    if (!state?.teams) return [];
-    const panelUsers = state?.panels?.map((panel) => panel.judgeUsername) || [];
-    if (user.role === 'judge') {
-      return state.teams.filter((team) => team.panelAssigned?.judgeUsername === user.username || team.panelAssigned === user.panelId);
-    }
-    return [];
+    if (!state?.teams || user.role !== 'judge') return [];
+    const userPanelId = user.panelId ? user.panelId.toString() : null;
+    return state.teams.filter((team) => {
+      if (team.status !== 'judging') return false;
+      const assignedPanel = team.panelAssigned;
+      if (!assignedPanel) return false;
+      if (assignedPanel.judgeUsername === user.username) return true;
+      const assignedPanelId = assignedPanel._id ? assignedPanel._id.toString() : assignedPanel.toString();
+      return userPanelId && assignedPanelId === userPanelId;
+    });
   }, [state, user]);
 
   const handlePanelSubmit = async (event) => {
