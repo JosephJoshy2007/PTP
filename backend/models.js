@@ -4,6 +4,7 @@ const { Schema } = mongoose;
 
 export const User = mongoose.model('User', new Schema({
   username: { type: String, required: true, unique: true },
+  password: { type: String, default: '' },
   role: { type: String, enum: ['admin', 'judge', 'participant'], default: 'participant' },
   panelId: { type: Schema.Types.ObjectId, ref: 'Panel', default: null },
   loggedIn: { type: Boolean, default: false }
@@ -33,7 +34,8 @@ export const Score = mongoose.model('Score', new Schema({
   creativity: { type: Number, min: 1, max: 10, required: true },
   viability: { type: Number, min: 1, max: 10, required: true },
   presentation: { type: Number, min: 1, max: 10, required: true },
-  notes: { type: String, default: '' }
+  notes: { type: String, default: '' },
+  roundNumber: { type: Number, default: 1 }
 }, { timestamps: true }));
 
 export const AppState = mongoose.model('AppState', new Schema({

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { loginUser, logoutUser } from '../lib/api.js';
+import { loginUser, registerUser, logoutUser } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -14,16 +14,32 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const signIn = async (username) => {
+  const signIn = async (username, password) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await loginUser({ username });
+      const data = await loginUser({ username, password });
       setUser(data);
       localStorage.setItem('ptpUser', JSON.stringify(data));
       return data;
     } catch (err) {
       setError(err.message || 'Unable to login');
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const register = async (username, password) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await registerUser({ username, password });
+      setUser(data);
+      localStorage.setItem('ptpUser', JSON.stringify(data));
+      return data;
+    } catch (err) {
+      setError(err.message || 'Unable to register');
       throw err;
     } finally {
       setLoading(false);
@@ -43,7 +59,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('ptpUser', JSON.stringify(user));
   }, [user]);
 
-  const value = useMemo(() => ({ user, loading, error, signIn, signOut }), [user, loading, error]);
+  const value = useMemo(() => ({ user, loading, error, signIn, register, signOut }), [user, loading, error]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 

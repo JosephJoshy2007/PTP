@@ -19,7 +19,7 @@ const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: true,
-    methods: ['GET', 'POST']
+    methods: ['GET', 'POST', 'PATCH', 'DELETE']
   }
 });
 
@@ -47,7 +47,7 @@ async function computeLeaderboard() {
   ]);
 
   const ids = entries.map((entry) => entry._id);
-  const teams = await Team.find({ _id: { $in: ids } }).lean();
+  const teams = await Team.find({ _id: { $in: ids } }).populate('panelAssigned').lean();
   return entries.map((entry) => {
     const team = teams.find((t) => t._id.equals(entry._id));
     return {
@@ -58,7 +58,8 @@ async function computeLeaderboard() {
       panelAssigned: team?.panelAssigned,
       total: entry.total,
       average: Number((entry.total / (entry.scores.length * 3)).toFixed(2)),
-      rounds: entry.scores.length
+      rounds: entry.scores.length,
+      scores: entry.scores
     };
   });
 }
@@ -69,12 +70,15 @@ async function getClientState() {
   const teams = await Team.find().populate('panelAssigned').lean();
   const scores = await Score.find().lean();
   const leaderboard = await computeLeaderboard();
+  // Return users without password field
+  const users = await User.find().select('-password').lean();
   return {
     appState: state,
     panels,
     teams,
     scores,
-    leaderboard
+    leaderboard,
+    users
   };
 }
 
@@ -161,8 +165,10 @@ app.get('/api/state', async (req, res) => {
   res.json(payload);
 });
 
+// ── Auth ──────────────────────────────────────────────────────────────────────
+
 app.post('/api/auth/login', async (req, res) => {
-  const { username } = req.body;
+  const { username, password } = req.body;
   if (!username || typeof username !== 'string') {
     return res.status(400).json({ error: 'Username is required' });
   }
@@ -171,23 +177,108 @@ app.post('/api/auth/login', async (req, res) => {
     return res.status(400).json({ error: 'Username cannot be blank' });
   }
 
-  let user = await User.findOne({ username: cleanName });
-  if (user && user.loggedIn) {
-    return res.status(409).json({ error: 'User already logged in' });
+  const user = await User.findOne({ username: cleanName });
+  if (!user) {
+    return res.status(404).json({ error: 'Account not found. Use "New Player" to register.' });
   }
 
-  if (!user) {
-    const role = cleanName.toLowerCase() === 'admin' ? 'admin' : cleanName.toLowerCase().startsWith('judge') ? 'judge' : 'participant';
-    user = await User.create({ username: cleanName, role });
-    if (role === 'participant') {
-      await Team.create({ teamName: cleanName, members: [cleanName] });
-    }
+  // Password check (allow empty password field for legacy accounts without passwords)
+  if (user.password && user.password !== (password || '')) {
+    return res.status(401).json({ error: 'Incorrect password' });
+  }
+
+  if (user.loggedIn) {
+    return res.status(409).json({ error: 'User already logged in on another device' });
   }
 
   user.loggedIn = true;
   await user.save();
   res.json({ username: user.username, role: user.role, panelId: user.panelId });
 });
+
+app.post('/api/auth/register', async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || typeof username !== 'string') {
+    return res.status(400).json({ error: 'Username is required' });
+  }
+  const cleanName = username.trim();
+  if (!cleanName) {
+    return res.status(400).json({ error: 'Username cannot be blank' });
+  }
+  if (!password || typeof password !== 'string' || !password.trim()) {
+    return res.status(400).json({ error: 'Password is required' });
+  }
+
+  const existing = await User.findOne({ username: cleanName });
+  if (existing) {
+    return res.status(409).json({ error: 'Username already taken. Try a different name.' });
+  }
+
+  const user = await User.create({
+    username: cleanName,
+    password: password.trim(),
+    role: 'participant',
+    loggedIn: true
+  });
+
+  // Auto-create matching team for participant
+  await Team.create({ teamName: cleanName, members: [cleanName] });
+
+  res.json({ username: user.username, role: user.role, panelId: user.panelId });
+  await broadcastState();
+});
+
+app.post('/api/auth/logout', async (req, res) => {
+  const { username } = req.body;
+  if (!username) {
+    return res.status(400).json({ error: 'Username is required' });
+  }
+  await User.updateOne({ username }, { loggedIn: false });
+  res.json({ success: true });
+});
+
+// ── Admin: Users ──────────────────────────────────────────────────────────────
+
+app.get('/api/admin/users', async (req, res) => {
+  const users = await User.find().select('-password').lean();
+  res.json(users);
+});
+
+app.patch('/api/admin/users/:username/role', async (req, res) => {
+  const { username } = req.params;
+  if (username === 'admin') {
+    return res.status(400).json({ error: 'Cannot change the admin role' });
+  }
+  const roleOrder = ['participant', 'judge', 'admin'];
+  const user = await User.findOne({ username });
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  const currentIndex = roleOrder.indexOf(user.role);
+  user.role = roleOrder[(currentIndex + 1) % roleOrder.length];
+  await user.save();
+  await broadcastState();
+  res.json({ username: user.username, role: user.role });
+});
+
+app.delete('/api/admin/users/:username', async (req, res) => {
+  const { username } = req.params;
+  if (username === 'admin') {
+    return res.status(400).json({ error: 'Cannot delete the admin account' });
+  }
+  await User.deleteOne({ username });
+  await Team.deleteOne({ teamName: username });
+  await broadcastState();
+  res.json({ success: true });
+});
+
+app.post('/api/admin/kick/:username', async (req, res) => {
+  const { username } = req.params;
+  await User.updateOne({ username }, { loggedIn: false });
+  await broadcastState();
+  res.json({ success: true });
+});
+
+// ── Admin: Panels ─────────────────────────────────────────────────────────────
 
 app.post('/api/admin/panels', async (req, res) => {
   const { judgeUsername, panelName } = req.body;
@@ -212,6 +303,20 @@ app.post('/api/admin/panels', async (req, res) => {
   res.json(panel);
 });
 
+app.delete('/api/admin/panels/:id', async (req, res) => {
+  const { id } = req.params;
+  const panel = await Panel.findById(id);
+  if (!panel) return res.status(404).json({ error: 'Panel not found' });
+
+  // Unassign panelId from the judge user
+  await User.updateOne({ username: panel.judgeUsername }, { panelId: null });
+  await Panel.deleteOne({ _id: id });
+  await broadcastState();
+  res.json({ success: true });
+});
+
+// ── Admin: Companies ──────────────────────────────────────────────────────────
+
 app.post('/api/admin/companies', async (req, res) => {
   const { companies } = req.body;
   if (!companies || !Array.isArray(companies) || companies.length === 0) {
@@ -233,6 +338,8 @@ app.post('/api/admin/companies', async (req, res) => {
   await broadcastState();
   res.json({ success: true, companies: companyDocs.map((item) => item.name) });
 });
+
+// ── Admin: Timer & Game Controls ──────────────────────────────────────────────
 
 app.post('/api/admin/timer', async (req, res) => {
   const { brainstormingTime, pitchTime } = req.body;
@@ -257,6 +364,31 @@ app.post('/api/admin/clear', async (req, res) => {
   await AppState.create({ key: 'global', brainstormingTime: 3, pitchTime: 3, phase: 'idle', timerEnd: null, currentBatch: [], roundNumber: 0 });
   await broadcastState();
   res.json({ success: true });
+});
+
+app.post('/api/admin/next-phase', async (req, res) => {
+  const state = await createDefaultState();
+  if (state.phase === 'idle') {
+    return res.status(400).json({ error: 'Game has not started yet' });
+  }
+  await advanceGamePhase(state);
+  await broadcastState();
+  res.json({ success: true, state });
+});
+
+app.post('/api/admin/adjust-timer', async (req, res) => {
+  const { seconds } = req.body;
+  if (typeof seconds !== 'number') {
+    return res.status(400).json({ error: 'Seconds must be a number' });
+  }
+  const state = await createDefaultState();
+  if (!state.timerEnd) {
+    return res.status(400).json({ error: 'Timer is not active' });
+  }
+  state.timerEnd = new Date(state.timerEnd.getTime() + seconds * 1000);
+  await state.save();
+  await broadcastState();
+  res.json({ success: true, state });
 });
 
 app.post('/api/admin/start', async (req, res) => {
@@ -300,6 +432,8 @@ app.post('/api/admin/start', async (req, res) => {
   res.json({ success: true, state });
 });
 
+// ── Judge ──────────────────────────────────────────────────────────────────────
+
 app.post('/api/judge/score', async (req, res) => {
   const { judgeUsername, teamId, creativity, viability, presentation, notes } = req.body;
   if (!judgeUsername || !teamId || !creativity || !viability || !presentation) {
@@ -313,33 +447,33 @@ app.post('/api/judge/score', async (req, res) => {
   if (!team) {
     return res.status(404).json({ error: 'Team not found' });
   }
+
+  const appState = await createDefaultState();
+  const roundNumber = appState?.roundNumber || 1;
+
   const existingScore = await Score.findOne({ judgeUsername, teamId });
   if (existingScore) {
     existingScore.creativity = creativity;
     existingScore.viability = viability;
     existingScore.presentation = presentation;
     existingScore.notes = notes;
+    existingScore.roundNumber = roundNumber;
     await existingScore.save();
   } else {
-    await Score.create({ judgeUsername, teamId, creativity, viability, presentation, notes });
+    await Score.create({ judgeUsername, teamId, creativity, viability, presentation, notes, roundNumber });
   }
   await broadcastState();
   res.json({ success: true });
 });
+
+// ── Leaderboard ────────────────────────────────────────────────────────────────
 
 app.get('/api/leaderboard', async (req, res) => {
   const leaderboard = await computeLeaderboard();
   res.json(leaderboard);
 });
 
-app.post('/api/auth/logout', async (req, res) => {
-  const { username } = req.body;
-  if (!username) {
-    return res.status(400).json({ error: 'Username is required' });
-  }
-  await User.updateOne({ username }, { loggedIn: false });
-  res.json({ success: true });
-});
+// ── Socket ────────────────────────────────────────────────────────────────────
 
 io.on('connection', (socket) => {
   console.log('Socket connected', socket.id);

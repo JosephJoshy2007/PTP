@@ -16,7 +16,8 @@ await Team.deleteMany({});
 await Score.deleteMany({});
 await AppState.deleteMany({});
 
-const admin = await User.create({ username: 'admin', role: 'admin', loggedIn: false });
+// Default admin account with password
+await User.create({ username: 'admin', password: 'admin', role: 'admin', loggedIn: false });
 
 const sampleCompanies = [
   'PulsePay',
@@ -32,5 +33,5 @@ await Promise.all(sampleCompanies.map((name) => Company.create({ name })));
 
 await AppState.create({ key: 'global', brainstormingTime: 3, pitchTime: 3, phase: 'idle', timerEnd: null, currentBatch: [], roundNumber: 0 });
 
-console.log('Seed complete. Default account: admin');
+console.log('Seed complete. Default account: admin / admin');
 process.exit(0);
