@@ -14,6 +14,19 @@ const PORT = process.env.PORT || 4000;
 await mongoose.connect(MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true });
 console.log('Connected to MongoDB');
 
+// ── Guarantee admin account always exists ─────────────────────────────────────
+const existingAdmin = await User.findOne({ username: 'admin' });
+if (!existingAdmin) {
+  await User.create({ username: 'admin', password: 'admin', role: 'admin', loggedIn: false });
+  console.log('Default admin account created (admin / admin)');
+} else if (existingAdmin.role !== 'admin') {
+  // Safety: if somehow admin got demoted, restore it
+  existingAdmin.role = 'admin';
+  if (!existingAdmin.password) existingAdmin.password = 'admin';
+  await existingAdmin.save();
+  console.log('Admin role restored');
+}
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
