@@ -95,7 +95,7 @@ function LoginPage() {
           {/* Context hint */}
           <p className="text-center text-xs text-slate-400 -mt-4 animate-fadeIn" key={mode}>
             {isLogin
-              ? <>Sign in with your credentials. Default admin is <code className="text-cyan-300 font-semibold">admin / admin</code>.</>
+              ? <>Sign in with your credentials to enter the arena.</>
               : <>Create your account — you&apos;ll join as a <span className="text-cyan-300 font-semibold">Participant</span>. Ask the admin to promote your role if needed.</>
             }
           </p>

@@ -407,7 +407,8 @@ app.post('/api/admin/adjust-timer', async (req, res) => {
 app.post('/api/admin/start', async (req, res) => {
   const state = await createDefaultState();
   const participants = await User.find({ role: 'participant' });
-  const teams = await Team.find({ teamName: { $in: participants.map((u) => u.username) } });
+  const participantNames = participants.map((u) => u.username);
+  const teams = await Team.find({ teamName: { $in: participantNames } });
   const companies = await Company.find();
   const panels = await Panel.find();
 
@@ -419,6 +420,13 @@ app.post('/api/admin/start', async (req, res) => {
   }
   if (panels.length === 0) {
     return res.status(400).json({ error: 'Create at least one judging panel' });
+  }
+
+  // Remove any orphan teams belonging to judges or admins so they don't appear in the pipeline
+  const nonParticipants = await User.find({ role: { $ne: 'participant' }, username: { $ne: 'admin' } });
+  const nonParticipantNames = nonParticipants.map((u) => u.username);
+  if (nonParticipantNames.length > 0) {
+    await Team.deleteMany({ teamName: { $in: nonParticipantNames } });
   }
 
   const sortedTeams = [...teams];

@@ -288,7 +288,7 @@ function DashboardShell({ view, onNavigate }) {
     { key: 'dashboard', label: 'Overview', icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z" /></svg>
     )},
-    { key: 'leaderboard', label: 'Leaderboard', icon: (
+    { key: 'leaderboard', label: 'Leaderboard', hideForParticipant: true, icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
     )},
     { key: 'projector', label: 'Projector Mode', adminOnly: true, icon: (
@@ -297,7 +297,7 @@ function DashboardShell({ view, onNavigate }) {
   ];
 
   const displayView = () => {
-    if (view === 'leaderboard') return <LeaderboardView leaderboard={leaderboard} state={state} onRefresh={handleLoadLeaderboard} />;
+    if (view === 'leaderboard' && user.role !== 'participant') return <LeaderboardView leaderboard={leaderboard} state={state} onRefresh={handleLoadLeaderboard} />;
     if (view === 'projector') return <ProjectorView state={state} timer={timer} />;
     if (user.role === 'admin') return (
       <AdminView
@@ -353,6 +353,7 @@ function DashboardShell({ view, onNavigate }) {
         <nav className="space-y-1.5">
           {navLinks.map((item) => {
             if (item.adminOnly && user.role !== 'admin') return null;
+            if (item.hideForParticipant && user.role === 'participant') return null;
             const isActive = view === item.key;
             return (
               <button key={item.key} type="button" onClick={() => { onNavigate(item.key); setMobileMenuOpen(false); }}
