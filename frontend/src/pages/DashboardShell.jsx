@@ -516,7 +516,7 @@ function AdminView({
         <section className="glass-card rounded-[32px] p-6 shadow-xl flex flex-col justify-between">
           <div>
             <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-              <span className="text-violet-400">⏱️</span> Timer & Round Controls
+              Timer & Round Controls
             </h3>
             <p className="mt-1.5 text-xs text-slate-400">Adjust active brainstorming and pitching clocks.</p>
             <form onSubmit={handleTimerSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -538,9 +538,9 @@ function AdminView({
           <div className="border-t border-slate-800/80 pt-4 mt-5 space-y-3">
             <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Admin Override Controls</h4>
             <div className="grid grid-cols-3 gap-2">
-              <button onClick={handleForceNext} className="bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-xl py-2.5 text-xs font-bold hover:bg-purple-500/30 transition-all" title="Force next phase">⏭️ Next Phase</button>
-              <button onClick={() => handleAdjustTimer(60)} className="bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 rounded-xl py-2.5 text-xs font-bold hover:bg-cyan-500/20 transition-all">➕ 1 Min</button>
-              <button onClick={() => handleAdjustTimer(-60)} className="bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl py-2.5 text-xs font-bold hover:bg-rose-500/20 transition-all">➖ 1 Min</button>
+              <button onClick={handleForceNext} className="bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-xl py-2.5 text-xs font-bold hover:bg-purple-500/30 transition-all" title="Force next phase">Next Phase</button>
+              <button onClick={() => handleAdjustTimer(60)} className="bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 rounded-xl py-2.5 text-xs font-bold hover:bg-cyan-500/20 transition-all">+1 Min</button>
+              <button onClick={() => handleAdjustTimer(-60)} className="bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl py-2.5 text-xs font-bold hover:bg-rose-500/20 transition-all">-1 Min</button>
             </div>
           </div>
         </section>
@@ -551,7 +551,7 @@ function AdminView({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-              <span className="text-emerald-400">🏢</span> Company Seed Pool
+              Company Seed Pool
             </h3>
             <p className="mt-1.5 text-xs text-slate-400">List companies, one per line, to randomly draw from.</p>
           </div>
@@ -570,7 +570,7 @@ function AdminView({
       {/* Registered Users */}
       <section className="glass-card rounded-[32px] p-6 shadow-xl">
         <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-          <span className="text-sky-400">👥</span> Registered Users
+          Registered Users
         </h3>
         <p className="mt-1.5 text-xs text-slate-400">Manage roles, kick sessions, or remove accounts.</p>
         <div className="mt-5 overflow-x-auto">
@@ -605,15 +605,15 @@ function AdminView({
                           <button onClick={() => handleChangeRole(u.username)}
                             className="px-2.5 py-1 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-300 text-[10px] font-bold hover:bg-violet-500/20 transition-all"
                             title="Cycle role"
-                          >🔄 Role</button>
+                          >Role</button>
                           <button onClick={() => handleKickUser(u.username)}
                             className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[10px] font-bold hover:bg-amber-500/20 transition-all"
                             title="Force logout"
-                          >⚡ Kick</button>
+                          >Kick</button>
                           <button onClick={() => handleDeleteUser(u.username)}
                             className="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-[10px] font-bold hover:bg-rose-500/20 transition-all"
                             title="Delete user"
-                          >🗑️ Del</button>
+                          >Del</button>
                         </div>
                       ) : (
                         <span className="text-[10px] text-slate-500 italic">Protected</span>
@@ -630,7 +630,7 @@ function AdminView({
       {/* Live Teams Pipeline */}
       <section className="glass-card rounded-[32px] p-6 shadow-xl">
         <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-          <span className="text-sky-400">📊</span> Live Teams Pipeline
+          Live Teams Pipeline
         </h3>
         <p className="mt-1.5 text-xs text-slate-400">Real-time status overview of all teams.</p>
         <div className="mt-5 overflow-x-auto">
@@ -665,7 +665,7 @@ function AdminView({
                         ) : (
                           team.assignedCompanies.map((c) => (
                             <span key={c} className={`px-2 py-0.5 rounded-lg border text-[10px] font-medium ${team.companyVisible ? 'bg-slate-900 border-white/10 text-white' : 'bg-slate-950/40 border-white/5 text-slate-500'}`}>
-                              {team.companyVisible ? c : '🔒 Hidden'}
+                              {team.companyVisible ? c : 'Hidden'}
                             </span>
                           ))
                         )}
@@ -723,7 +723,7 @@ function JudgeView({ user, teams, onSubmit, getDraft, setDraftField, scoredTeamI
                     {team.assignedCompanies?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2.5">
                         {team.assignedCompanies.map((company) => (
-                          <span key={company} className="px-2.5 py-1 rounded-full bg-slate-900 border border-white/10 text-xs text-white">🏢 {company}</span>
+                          <span key={company} className="px-2.5 py-1 rounded-full bg-slate-900 border border-white/10 text-xs text-white">{company}</span>
                         ))}
                       </div>
                     )}
@@ -736,7 +736,7 @@ function JudgeView({ user, teams, onSubmit, getDraft, setDraftField, scoredTeamI
                 {hasScored && !isEditing ? (
                   <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-5 flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-bold text-emerald-400 flex items-center gap-2">✔ Scores Submitted</p>
+                      <p className="text-sm font-bold text-emerald-400 flex items-center gap-2">Scores Submitted</p>
                       <p className="text-xs text-slate-300 mt-1">You've evaluated this team. Grades visible on leaderboard.</p>
                     </div>
                     <button onClick={() => toggleEditScore(teamIdStr)}
@@ -868,9 +868,9 @@ function ParticipantView({ userTeam, timer, assignedPanel }) {
             </div>
             <div className="mt-4 text-xs text-slate-400 leading-relaxed">
               {userTeam?.status === 'waiting'       && 'Welcome to PTP! When the admin starts the round, your companies will draw automatically.'}
-              {userTeam?.status === 'brainstorming' && '💡 Brainstorm a product idea using your two assigned companies. Prepare a 3-minute pitch!'}
-              {userTeam?.status === 'judging'       && `🎤 Proceed immediately to: ${assignedPanel || 'your assigned panel'} to deliver your pitch.`}
-              {userTeam?.status === 'completed'     && '🎉 Congratulations! Pitch completed. Monitor the leaderboard for scores.'}
+              {userTeam?.status === 'brainstorming' && 'Brainstorm a product idea using your two assigned companies. Prepare a 3-minute pitch!'}
+              {userTeam?.status === 'judging'       && `Proceed immediately to: ${assignedPanel || 'your assigned panel'} to deliver your pitch.`}
+              {userTeam?.status === 'completed'     && 'Congratulations! Pitch completed. Monitor the leaderboard for scores.'}
             </div>
           </div>
 
@@ -968,7 +968,7 @@ function LeaderboardView({ leaderboard, state, onRefresh }) {
     'from-amber-400/90 to-amber-500/60',
     'from-amber-600/80 to-amber-700/50'
   ];
-  const podiumMedals = ['🥈', '🥇', '🥉'];
+  const podiumMedals = ['2nd', '1st', '3rd'];
   const podiumRanks  = [2, 1, 3];
 
   return (
@@ -976,16 +976,16 @@ function LeaderboardView({ leaderboard, state, onRefresh }) {
       {/* Header */}
       <div className="glass-card rounded-[32px] p-6 shadow-xl flex flex-wrap gap-4 justify-between items-center">
         <div>
-          <h3 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">🏆 Leaderboard Rankings</h3>
+          <h3 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">Leaderboard Rankings</h3>
           <p className="mt-1 text-sm text-slate-400">Live rankings by total score. Click a row to see detailed grades.</p>
         </div>
         <div className="flex gap-2">
           <button onClick={exportToCSV} disabled={filteredLeaderboard.length === 0}
             className="rounded-2xl border border-white/10 bg-slate-950/60 text-slate-300 hover:text-white px-5 py-3 text-sm font-semibold transition-all hover:bg-slate-900 disabled:opacity-50">
-            📥 Export CSV
+            Export CSV
           </button>
           <button onClick={onRefresh} className="rounded-2xl bg-cyan-500 px-5 py-3 text-slate-950 font-extrabold text-sm shadow-md transition-all hover:brightness-105">
-            🔄 Refresh
+            Refresh
           </button>
         </div>
       </div>
@@ -1068,7 +1068,7 @@ function LeaderboardView({ leaderboard, state, onRefresh }) {
                             index === 1 ? 'bg-slate-300 text-slate-950' :
                             index === 2 ? 'bg-amber-600/90 text-slate-950' : 'bg-slate-800/40 text-slate-400'
                           }`}>
-                            {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
+                            {`#${index + 1}`}
                           </span>
                         </td>
                         <td className="py-4 font-extrabold text-white">

@@ -33,22 +33,16 @@ function LoginPage() {
   };
 
   return (
-    <div className="relative grid min-h-screen place-items-center overflow-hidden px-4 py-12">
-      {/* Decorative background glows */}
-      <div className="absolute top-1/4 left-1/4 -z-10 h-72 w-72 rounded-full bg-cyan-500/10 blur-[100px] glow-pulse-cyan" />
-      <div className="absolute bottom-1/4 right-1/4 -z-10 h-80 w-80 rounded-full bg-purple-500/10 blur-[120px] glow-pulse-cyan" style={{ animationDelay: '1s' }} />
-
-      <div className="glass-card w-full max-w-lg rounded-[36px] p-8 md:p-12 shadow-2xl relative overflow-hidden">
-        {/* Grid pattern */}
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]" />
+    <div className="grid min-h-screen place-items-center px-4 py-12" style={{ backgroundColor: 'rgb(8, 15, 30)' }}>
+      <div className="w-full max-w-lg rounded-[36px] p-8 md:p-12 shadow-2xl relative overflow-hidden"
+           style={{ background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(255,255,255,0.08)' }}>
         {/* Top accent border */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-violet-500" />
 
         <div className="space-y-8">
           {/* Logo + title */}
           <div className="flex flex-col items-center text-center space-y-4">
-            <div className="relative flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-950/80 ring-1 ring-white/10 shadow-xl">
-              <div className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-cyan-500/20 to-purple-500/20 opacity-0 transition-opacity duration-500 hover:opacity-100" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-950/80 ring-1 ring-white/10 shadow-xl">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-8 w-8 text-cyan-400">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
               </svg>
@@ -92,16 +86,19 @@ function LoginPage() {
             </button>
           </div>
 
-          {/* Context hint */}
-          <p className="text-center text-xs text-slate-400 -mt-4 animate-fadeIn" key={mode}>
-            {isLogin
-              ? <>Sign in with your credentials to enter the arena.</>
-              : <>Create your account — you&apos;ll join as a <span className="text-cyan-300 font-semibold">Participant</span>. Ask the admin to promote your role if needed.</>
-            }
-          </p>
+          {/* Context hint — uses mode as key so React replaces instead of appending */}
+          {isLogin ? (
+            <p key="hint-login" className="text-center text-xs text-slate-400 -mt-4">
+              Sign in with your credentials to enter the arena.
+            </p>
+          ) : (
+            <p key="hint-register" className="text-center text-xs text-slate-400 -mt-4">
+              Create your account — you&apos;ll join as a <span className="text-cyan-300 font-semibold">Participant</span>. Ask the admin to promote your role if needed.
+            </p>
+          )}
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4" key={mode}>
+          {/* Form — single instance, no key-based remount */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username */}
             <div className="space-y-1.5">
               <label htmlFor="username" className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -121,7 +118,7 @@ function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="glow-input w-full rounded-2xl border border-white/10 bg-slate-950/80 py-3.5 pl-12 pr-4 text-base text-white placeholder-slate-500 outline-none"
-                  placeholder={isLogin ? 'e.g. admin' : 'Choose a username'}
+                  placeholder={isLogin ? 'Your username' : 'Choose a username'}
                 />
               </div>
             </div>
@@ -170,7 +167,7 @@ function LoginPage() {
 
             {/* Error */}
             {error && (
-              <div className="flex items-center gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-300 animate-fadeIn">
+              <div className="flex items-center gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-300">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 flex-shrink-0 text-rose-400">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                 </svg>
