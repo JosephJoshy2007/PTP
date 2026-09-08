@@ -113,7 +113,7 @@ function useToasts() {
 
 function DashboardShell({ view, onNavigate }) {
   const { user, signOut } = useAuth();
-  const { state, timer } = useSocket();
+  const { state, timer, loading } = useSocket();
   const { toasts, toast, dismissToast } = useToasts();
 
   const [panelForm, setPanelForm] = useState({ judgeUsername: '', panelName: '' });
@@ -281,6 +281,22 @@ function DashboardShell({ view, onNavigate }) {
   };
 
   useEffect(() => { handleLoadLeaderboard(); }, [state?.scores]);
+
+  // Bug #5 fix: show a loading spinner while initial state loads instead of
+  // flashing empty-state messages like "No users found"
+  if (!state) {
+    return (
+      <>
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <div className="h-12 w-12 mx-auto rounded-full border-4 border-cyan-400/30 border-t-cyan-400 animate-spin" />
+            <p className="text-sm text-slate-400 font-medium">Loading arena data…</p>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   // ── Nav ──────────────────────────────────────────────────────────────────────
 

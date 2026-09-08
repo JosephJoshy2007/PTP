@@ -1,12 +1,47 @@
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
 
+function getToken() {
+  try {
+    const data = JSON.parse(localStorage.getItem('ptpUser'));
+    return data?.token || null;
+  } catch {
+    return null;
+  }
+}
+
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  });
-  const data = await res.json();
+  const token = getToken();
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    throw new Error('Network error — check your connection');
+  }
+
+  // Handle non-JSON responses (Render 502/503 HTML error pages)
+  const contentType = res.headers.get('content-type');
+  if (!contentType || !contentType.includes('application/json')) {
+    if (!res.ok) throw new Error(`Server error (${res.status})`);
+    return {};
+  }
+
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Server error (${res.status})`);
+  }
+
   if (!res.ok) {
+    // Auto-logout on 401 (expired/invalid token)
+    if (res.status === 401) {
+      localStorage.removeItem('ptpUser');
+      window.location.reload();
+      return;
+    }
     const message = data?.error || data?.message || 'Request failed';
     throw new Error(message);
   }

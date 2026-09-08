@@ -48,7 +48,11 @@ export const AuthProvider = ({ children }) => {
 
   const signOut = async () => {
     if (user?.username) {
-      await logoutUser(user.username);
+      try {
+        await logoutUser(user.username);
+      } catch {
+        // Ignore errors during logout (e.g., already force-logged out)
+      }
     }
     setUser(null);
     localStorage.removeItem('ptpUser');
